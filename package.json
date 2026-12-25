@@ -1,0 +1,14 @@
+{
+  "name": "kopi-kenangan",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Website menu kopi dengan efek scroll tenggelam, plus database menu dan pesanan.",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "init-db": "node scripts/init-db.js"
+  }
+}

@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="id" data-tema="terang">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kopi Kenangan: Menu, Pesan, dan Lacak Pesanan</title>
+<meta name="description" content="Daftar menu Kopi Kenangan lengkap dengan komposisi tiap gelas, form pesan untuk diambil di kedai, dan pelacakan pesanan pakai kode.">
+<style>
+  :root {
+    --kertas: #f6f1e7;
+    --kertas-2: #ece3d4;
+    --tinta: #241610;
+    --tinta-lembut: #63503f;
+    --coklat: #6b4423;
+    --terakota: #a8502a;
+    --garis: #d6c9b6;
+    --kolam: #2b1810;
+    --radius: 14px;
+    --lebar: 1080px;
+    --font-judul: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --font-isi: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+  }
+  [data-tema="gelap"] {
+    --kertas: #16100c;
+    --kertas-2: #1f1712;
+    --tinta: #f2e9dc;
+    --tinta-lembut: #bda893;
+    --coklat: #c68a52;
+    --terakota: #e58a5c;
+    --garis: #3a2c22;
+    --kolam: #0d0705;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--kertas);
+    color: var(--tinta);
+    font-family: var(--font-isi);
+    font-size: 1rem;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+  h1, h2, h3 { font-family: var(--font-judul); font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; margin: 0; }
+  h1 { font-size: clamp(2.6rem, 9vw, 5rem); }
+  h2 { font-size: clamp(1.7rem, 4.5vw, 2.6rem); }
+  h3 { font-size: 1.2rem; }
+  p { margin: 0; }
+  a { color: inherit; }
+  button, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--terakota); outline-offset: 3px; border-radius: 3px; }
+  .bingkai { width: min(100% - 2.5rem, var(--lebar)); margin-inline: auto; }
+
+  /* Kepala */
+  .kepala {
+    position: sticky; top: 0; z-index: 40;
+    background: color-mix(in srgb, var(--kertas) 92%, transparent);
+    border-bottom: 1px solid var(--garis);
+    backdrop-filter: blur(6px);
+  }
+  .kepala__isi { display: flex; align-items: center; gap: 1rem; min-height: 64px; }
+  .merek { font-family: var(--font-judul); font-size: 1.22rem; text-decoration: none; display: flex; align-items: center; gap: .55rem; }
+  .merek__tanda {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: conic-gradient(from 210deg, var(--coklat), var(--terakota), var(--coklat));
+    flex: none;
+  }
+  .nav { margin-left: auto; display: flex; align-items: center; gap: .2rem; }
+  .nav a, .tombol-tema {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 0 .7rem;
+    text-decoration: none; font-size: .92rem; color: var(--tinta-lembut);
+    background: none; border: 0; cursor: pointer; border-radius: 8px;
+  }
+  .nav a:hover, .tombol-tema:hover { color: var(--tinta); background: var(--kertas-2); }
+  .nav a[aria-current="true"] { color: var(--tinta); box-shadow: inset 0 -2px 0 var(--terakota); border-radius: 0; }
+
+  /* Pembuka */
+  .pembuka { padding: clamp(2.5rem, 7vw, 5rem) 0 1.5rem; }
+  .pembuka__isi { display: grid; gap: 1.25rem; max-width: 46rem; }
+  .pembuka__label { font-size: .82rem; letter-spacing: .16em; text-transform: uppercase; color: var(--tinta-lembut); }
+  .pembuka p.pan { font-size: clamp(1.02rem, 2.4vw, 1.2rem); color: var(--tinta-lembut); max-width: 34rem; }
+
+  /* Bagian tenggelam */
+  .tenggelam { position: relative; height: 215vh; }
+  .tenggelam__panggung {
+    position: sticky; top: 64px; height: calc(100dvh - 64px);
+    display: grid; place-items: center; overflow: hidden;
+  }
+  .kolam {
+    position: absolute; left: -10%; right: -10%; bottom: 0; height: 62%;
+    transform: translateY(100%);
+    will-change: transform;
+    background: linear-gradient(180deg, #3a2116 0%, var(--kolam) 42%, #07100b 100%);
+  }
+  .kolam svg { position: absolute; left: 0; top: -22px; width: 200%; height: 46px; }
+  .cangkir { position: relative; width: min(62vw, 240px); will-change: transform; }
+  .cangkir__badan {
+    position: relative; height: min(46vw, 190px); margin-top: 12%;
+    border: 3px solid var(--tinta); border-top: 0;
+    border-radius: 12px 12px 78px 78px; overflow: hidden;
+    display: flex; flex-direction: column-reverse;
+  }
+  .cangkir__tutup { height: 14px; margin: 0 -4px; border: 3px solid var(--tinta); border-radius: 999px; background: var(--kertas); }
+  .cangkir__lapis { flex: 0 0 auto; }
+  .cangkir__catatan { margin-top: .9rem; text-align: center; font-size: .88rem; color: var(--tinta-lembut); }
+
+  /* Menu */
+  .bagian { padding: clamp(3rem, 8vw, 5.5rem) 0; border-top: 1px solid var(--garis); }
+  .bagian__kepala { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; justify-content: space-between; margin-bottom: 2rem; }
+  .bagian__kepala p { color: var(--tinta-lembut); max-width: 34rem; margin-top: .6rem; }
+  .saring { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .saring button {
+    min-height: 44px; padding: 0 1rem; border: 1px solid var(--garis);
+    background: none; border-radius: 8px; cursor: pointer; color: var(--tinta-lembut);
+  }
+  .saring button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--kertas); }
+  .saring button:hover[aria-pressed="false"] { border-color: var(--tinta); color: var(--tinta); }
+
+  .daftar-menu { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .daftar-menu { grid-template-columns: 1fr 1fr; } }
+  .menu {
+    display: grid; grid-template-columns: 66px 1fr; gap: 1rem;
+    padding: 1rem; border: 1px solid var(--garis); border-radius: var(--radius);
+    background: var(--kertas-2);
+    animation: naik .32s ease-out both;
+  }
+  @keyframes naik { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .gelas { display: flex; flex-direction: column-reverse; height: 84px; border: 2px solid var(--tinta); border-top: 0; border-radius: 5px 5px 20px 20px; overflow: hidden; }
+  .gelas span { flex: 1; }
+  .menu__atas { display: flex; gap: .75rem; justify-content: space-between; align-items: baseline; }
+  .menu__harga { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  .menu__desc { color: var(--tinta-lembut); font-size: .93rem; margin-top: .3rem; }
+  .lapisan { margin-top: .6rem; font-size: .82rem; color: var(--tinta-lembut); }
+  .lapisan b { color: var(--tinta); font-weight: 600; }
+  .menu__aksi { grid-column: 1 / -1; display: flex; gap: .5rem; align-items: center; }
+  .tombol {
+    display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+    min-height: 44px; padding: 0 1.1rem; border-radius: 8px; cursor: pointer;
+    background: var(--coklat); color: #fdf8f0; border: 1px solid var(--coklat); font-weight: 600;
+  }
+  .tombol:hover { background: var(--terakota); border-color: var(--terakota); }
+  .tombol:disabled { opacity: .55; cursor: not-allowed; }
+  .tombol--garis { background: none; color: var(--tinta); border-color: var(--garis); font-weight: 500; }
+  .tombol--garis:hover { background: var(--kertas); border-color: var(--tinta); }
+  .tombol--penuh { width: 100%; }
+  .harap { padding: 2rem 1rem; border: 1px dashed var(--garis); border-radius: var(--radius); text-align: center; color: var(--tinta-lembut); grid-column: 1 / -1; }
+  .harap strong { display: block; color: var(--tinta); font-family: var(--font-judul); font-size: 1.2rem; margin-bottom: .35rem; }
+
+  /* Pesan dan lacak */
+  .dua-kolom { display: grid; gap: 1.5rem; }
+  @media (min-width: 880px) { .dua-kolom { grid-template-columns: 1.15fr .85fr; align-items: start; } }
+  .panel { padding: 1.25rem; border: 1px solid var(--garis); border-radius: var(--radius); background: var(--kertas-2); }
+  .panel h3 { margin-bottom: .9rem; }
+  .baris-item { display: flex; align-items: center; gap: .75rem; padding: .6rem 0; border-bottom: 1px dashed var(--garis); }
+  .baris-item:last-of-type { border-bottom: 0; }
+  .baris-item__nama { flex: 1; min-width: 0; }
+  .baris-item__nama span { display: block; color: var(--tinta-lembut); font-size: .85rem; }
+  .jumlah { display: flex; align-items: center; gap: .25rem; }
+  .jumlah button {
+    width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--garis);
+    background: var(--kertas); cursor: pointer; font-size: 1.1rem; line-height: 1;
+  }
+  .jumlah button:hover { border-color: var(--tinta); }
+  .jumlah output { min-width: 1.6rem; text-align: center; font-variant-numeric: tabular-nums; }
+  .total { display: flex; justify-content: space-between; font-weight: 700; margin: 1rem 0; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+  .bidang { display: grid; gap: .4rem; margin-bottom: .85rem; }
+  .bidang label { font-size: .88rem; color: var(--tinta-lembut); }
+  .bidang input, .bidang textarea {
+    width: 100%; padding: .6rem .75rem; border: 1px solid var(--garis);
+    border-radius: 8px; background: var(--kertas); min-height: 44px;
+  }
+  .bidang textarea { min-height: 78px; resize: vertical; }
+  .pesan-galat { color: #a3271c; font-size: .9rem; margin-bottom: .7rem; }
+  [data-tema="gelap"] .pesan-galat { color: #ff9c8a; }
+  .kode-pesanan {
+    display: flex; align-items: baseline; gap: .7rem; justify-content: space-between;
+    padding: .9rem; border-radius: 10px; background: var(--tinta); color: var(--kertas);
+    font-family: var(--font-judul); font-size: 1.5rem; letter-spacing: .08em;
+  }
+  .kode-pesanan small { font-family: var(--font-isi); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; opacity: .75; }
+  .kode-pesanan button { background: none; border: 1px solid currentColor; color: inherit; border-radius: 8px; min-height: 44px; padding: 0 .8rem; cursor: pointer; letter-spacing: 0; font-size: .85rem; }
+  .status-tag { display: inline-block; padding: .15rem .55rem; border-radius: 6px; font-size: .8rem; font-weight: 600; background: var(--coklat); color: #fdf8f0; }
+  .rincian { margin-top: 1rem; }
+
+  .kaki { padding: 2.5rem 0 4rem; border-top: 1px solid var(--garis); color: var(--tinta-lembut); font-size: .9rem; }
+  .kaki__isi { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: space-between; }
+
+  .bar-total {
+    position: sticky; bottom: .75rem; margin-bottom: 1rem; z-index: 30;
+    display: flex; align-items: center; gap: .75rem; padding: .6rem .6rem .6rem 1rem;
+    border-radius: 12px; background: var(--tinta); color: var(--kertas);
+    box-shadow: 0 8px 24px rgb(0 0 0 / .22);
+  }
+  .bar-total p { flex: 1; font-size: .92rem; }
+  .bar-total button { background: var(--kertas); color: var(--tinta); border: 0; border-radius: 8px; min-height: 44px; padding: 0 1rem; font-weight: 600; cursor: pointer; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { animation: none !important; transition: none !important; }
+    .tenggelam { height: auto; }
+    .tenggelam__panggung { position: static; height: auto; padding: 3rem 0; }
+    .kolam { transform: translateY(38%) !important; height: 40%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="kepala">
+  <div class="bingkai kepala__isi">
+    <a class="merek" href="#atas"><span class="merek__tanda" aria-hidden="true"></span>Kopi Kenangan</a>
+    <nav class="nav" aria-label="Navigasi utama">
+      <a href="#menu">Menu</a>
+      <a href="#pesan">Pesan</a>
+      <a href="#lacak">Lacak</a>
+      <button class="tombol-tema" id="tombolTema" type="button" aria-pressed="false">Tema gelap</button>
+    </nav>
+  </div>
+</header>
+
+<main id="atas">
+
+  <section class="pembuka">
+    <div class="bingkai pembuka__isi">
+      <p class="pembuka__label">Kedai kopi, buka 07.00 sampai 22.00</p>
+      <h1>Sepuluh menu, satu gelas yang tenggelam pelan-pelan.</h1>
+      <p class="pan">Setiap minuman ditampilkan lapis demi lapis, dari dasar gelas sampai busa di permukaan. Gulir ke bawah untuk melihat cara gelas itu terbenam, lalu pilih menu yang mau kamu pesan.</p>
+    </div>
+  </section>
+
+  <section class="tenggelam" id="tenggelam" aria-label="Animasi gelas kopi tenggelam saat halaman digulir">
+    <div class="tenggelam__panggung">
+      <div class="cangkir" id="cangkir">
+        <div class="cangkir__tutup" aria-hidden="true"></div>
+        <div class="cangkir__badan" id="cangkirBadan" aria-hidden="true"></div>
+        <p class="cangkir__catatan">Es kopi susu, lapisan gula aren di dasar gelas.</p>
+      </div>
+      <div class="kolam" id="kolam" aria-hidden="true">
+        <svg viewBox="0 0 1200 46" preserveAspectRatio="none">
+          <path d="M0 22 C 150 2, 300 42, 450 22 S 750 2, 900 22 S 1120 40, 1200 20 L1200 46 L0 46 Z" fill="#3a2116"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="bagian" id="menu">
+    <div class="bingkai">
+      <div class="bagian__kepala">
+        <div>
+          <h2>Daftar menu</h2>
+          <p>Harga sudah termasuk pajak. Komposisi ditulis urut dari lapisan paling bawah gelas.</p>
+        </div>
+        <div class="saring" id="saring" role="group" aria-label="Saring menu berdasarkan kategori"></div>
+      </div>
+      <div class="daftar-menu" id="daftarMenu" aria-live="polite">
+        <p class="harap"><strong>Memuat menu</strong>Mengambil data dari database kedai.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="bingkai">
+    <div class="bar-total" id="barTotal" hidden>
+      <p id="teksTotal">0 item</p>
+      <button type="button" id="kePesanan">Isi data pemesan</button>
+    </div>
+  </div>
+
+  <section class="bagian" id="pesan">
+    <div class="bingkai dua-kolom">
+
+      <div class="panel">
+        <h3>Keranjang pesanan</h3>
+        <div id="isiKeranjang" aria-live="polite"></div>
+        <form id="formPesanan" novalidate>
+          <div class="total"><span>Total bayar</span><span id="totalBayar">Rp 0</span></div>
+          <p class="pesan-galat" id="galatPesanan" role="alert" hidden></p>
+          <div class="bidang">
+            <label for="namaPemesan">Nama pemesan</label>
+            <input id="namaPemesan" name="nama_pemesan" type="text" autocomplete="name" maxlength="60" required>
+          </div>
+          <div class="bidang">
+            <label for="meja">Nomor meja atau ambil sendiri</label>
+            <input id="meja" name="meja" type="text" maxlength="20" placeholder="Contoh: Meja 4">
+          </div>
+          <div class="bidang">
+            <label for="catatan">Catatan untuk barista</label>
+            <textarea id="catatan" name="catatan" maxlength="300" placeholder="Contoh: tanpa gula, es sedikit"></textarea>
+          </div>
+          <button class="tombol tombol--penuh" type="submit" id="kirimPesanan">Kirim pesanan</button>
+        </form>
+      </div>
+
+      <div class="panel" aria-live="polite">
+        <h3>Pesanan terkirim</h3>
+        <div id="hasilPesanan">
+          <p style="color:var(--tinta-lembut);font-size:.93rem">Kode pesanan muncul di sini setelah kamu mengirim keranjang. Tunjukkan kode itu ke kasir saat membayar.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="bagian" id="lacak">
+    <div class="bingkai">
+      <div class="bagian__kepala">
+        <div>
+          <h2>Lacak pesanan</h2>
+          <p>Masukkan kode yang kamu terima, formatnya empat huruf dan tiga angka, contoh ABCD-123.</p>
+        </div>
+      </div>
+      <form id="formLacak" class="panel" style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:end" novalidate>
+        <div class="bidang" style="flex:1 1 220px;margin:0">
+          <label for="kode">Kode pesanan</label>
+          <input id="kode" name="kode" type="text" inputmode="text" autocomplete="off" maxlength="10" placeholder="ABCD-123" required>
+        </div>
+        <button class="tombol" type="submit">Lacak</button>
+      </form>
+      <div id="hasilLacak" class="panel" style="margin-top:1rem" aria-live="polite" hidden></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="kaki">
+  <div class="bingkai kaki__isi">
+    <p>Kopi Kenangan, menu dan pesanan disimpan di database kedai.</p>
+    <p>Data menu bersifat contoh, ganti di file db/seed.sql.</p>
+  </div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+  const $ = (sel) => document.querySelector(sel);
+  const el = (tag, kelas, teks) => {
+    const n = document.createElement(tag);
+    if (kelas) n.className = kelas;
+    if (teks !== undefined) n.textContent = teks;
+    return n;
+  };
+
+  /* Tema */
+  const akar = document.documentElement;
+  const tombolTema = $('#tombolTema');
+  const temaAwal = localStorage.getItem('kopi-tema')
+    ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'gelap' : 'terang');
+  pasangTema(temaAwal);
+  function pasangTema(tema) {
+    akar.dataset.tema = tema;
+    tombolTema.textContent = tema === 'gelap' ? 'Tema terang' : 'Tema gelap';
+    tombolTema.setAttribute('aria-pressed', String(tema === 'gelap'));
+  }
+  tombolTema.addEventListener('click', () => {
+    const baru = akar.dataset.tema === 'gelap' ? 'terang' : 'gelap';
+    localStorage.setItem('kopi-tema', baru);
+    pasangTema(baru);
+  });
+
+  /* Animasi tenggelam: hanya aktif saat bagian terlihat, dihitung lewat rAF */
+  const bagianTenggelam = $('#tenggelam');
+  const cangkir = $('#cangkir');
+  const kolam = $('#kolam');
+  const kurangiGerak = matchMedia('(prefers-reduced-motion: reduce)');
+  let terlihat = false;
+  let terjadwal = false;
+
+  function gambarBingkai() {
+    terjadwal = false;
+    if (!terlihat || kurangiGerak.matches) return;
+    const kotak = bagianTenggelam.getBoundingClientRect();
+    const jarak = bagianTenggelam.offsetHeight - innerHeight;
+    const p = Math.min(Math.max(-kotak.top / Math.max(jarak, 1), 0), 1);
+    kolam.style.transform = `translate3d(0, ${(1 - p) * 100}%, 0)`;
+    cangkir.style.transform = `translate3d(0, ${-14 + p * 46}px, 0) rotate(${p * 5}deg) scale(${1 - p * 0.06})`;
+    cangkir.style.opacity = String(1 - Math.max(0, p - 0.72) * 1.9);
+  }
+  function minta() {
+    if (terjadwal) return;
+    terjadwal = true;
+    requestAnimationFrame(gambarBingkai);
+  }
+  new IntersectionObserver((entri) => {
+    terlihat = entri[0].isIntersecting;
+    if (terlihat) minta();
+  }, { rootMargin: '15% 0px' }).observe(bagianTenggelam);
+  addEventListener('scroll', minta, { passive: true });
+  addEventListener('resize', minta);
+  addEventListener('visibilitychange', minta);
+  kurangiGerak.addEventListener('change', minta);
+  minta();
+
+  /* Gelas contoh di bagian tenggelam */
+  const lapisContoh = [
+    { nama: 'Gula aren cair', warna: '#6b4423' },
+    { nama: 'Susu segar', warna: '#f2e8d5' },
+    { nama: 'Espresso', warna: '#3b2417' },
+    { nama: 'Es batu', warna: '#cfe3ea' }
+  ];
+  const badanCangkir = $('#cangkirBadan');
+  for (const l of lapisContoh) {
+    const s = el('span', 'cangkir__lapis');
+    s.style.flex = '2';
+    s.style.background = l.warna;
+    badanCangkir.appendChild(s);
+  }
+
+  /* Data menu */
+  let semuaMenu = [];
+  let kategoriAktif = 'semua';
+  const daftarMenu = $('#daftarMenu');
+  const saring = $('#saring');
+
+  async function muatMenu() {
+    try {
+      const res = await fetch('/api/menu', { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      semuaMenu = data.menu ?? [];
+      if (semuaMenu.length === 0) {
+        daftarMenu.replaceChildren(pesanKosong('Belum ada menu', 'Isi tabel menu dulu dengan menjalankan npm run init-db.'));
+      } else {
+        bangunSaring();
+        render();
+      }
+    } catch (err) {
+      const kotak = pesanKosong('Menu gagal dimuat', 'Server tidak menjawab. Pastikan server.js berjalan, lalu muat ulang halaman.');
+      const cobaLagi = el('button', 'tombol tombol--garis', 'Coba lagi');
+      cobaLagi.type = 'button';
+      cobaLagi.style.marginTop = '.9rem';
+      cobaLagi.addEventListener('click', () => {
+        daftarMenu.replaceChildren(pesanKosong('Memuat menu', 'Mengambil data dari database kedai.'));
+        muatMenu();
+      });
+      kotak.appendChild(cobaLagi);
+      daftarMenu.replaceChildren(kotak);
+    }
+  }
+
+  function pesanKosong(judul, isi) {
+    const kotak = el('div', 'harap');
+    kotak.appendChild(el('strong', null, judul));
+    kotak.appendChild(document.createTextNode(isi));
+    return kotak;
+  }
+
+  function bangunSaring() {
+    const kategori = ['semua', ...new Set(semuaMenu.map((m) => m.kategori))];
+    saring.replaceChildren();
+    for (const k of kategori) {
+      const b = el('button', null, k === 'semua' ? 'Semua' : k[0].toUpperCase() + k.slice(1));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(k === kategoriAktif));
+      b.addEventListener('click', () => {
+        kategoriAktif = k;
+        for (const t of saring.children) t.setAttribute('aria-pressed', String(t === b));
+        render();
+      });
+      saring.appendChild(b);
+    }
+  }
+
+  function render() {
+    const tampil = kategoriAktif === 'semua' ? semuaMenu : semuaMenu.filter((m) => m.kategori === kategoriAktif);
+    if (tampil.length === 0) {
+      daftarMenu.replaceChildren(pesanKosong('Kategori kosong', 'Belum ada menu di kategori ini.'));
+      return;
+    }
+    const potongan = document.createDocumentFragment();
+    tampil.forEach((m, i) => potongan.appendChild(kartuMenu(m, i)));
+    daftarMenu.replaceChildren(potongan);
+  }
+
+  function kartuMenu(m, i) {
+    const kartu = el('article', 'menu');
+    kartu.style.animationDelay = Math.min(i * 28, 260) + 'ms';
+
+    const gelas = el('div', 'gelas');
+    gelas.setAttribute('aria-hidden', 'true');
+    const lapis = m.komposisi ?? [];
+    if (lapis.length === 0) {
+      const s = el('span');
+      s.style.background = 'var(--garis)';
+      gelas.appendChild(s);
+    } else {
+      for (const l of lapis) {
+        const s = el('span');
+        s.style.background = l.warna || 'var(--garis)';
+        s.style.flex = String(l.porsi ?? 1);
+        gelas.appendChild(s);
+      }
+    }
+
+    const isi = el('div');
+    const atas = el('div', 'menu__atas');
+    atas.appendChild(el('h3', null, m.nama));
+    atas.appendChild(el('span', 'menu__harga', rupiah.format(m.harga)));
+    isi.appendChild(atas);
+    isi.appendChild(el('p', 'menu__desc', m.deskripsi || ''));
+
+    if (lapis.length) {
+      const ket = el('p', 'lapisan');
+      ket.appendChild(el('b', null, 'Lapisan: '));
+      ket.appendChild(document.createTextNode(lapis.map((l) => l.nama).join(' → ')));
+      isi.appendChild(ket);
+    }
+
+    const aksi = el('div', 'menu__aksi');
+    const tambah = el('button', 'tombol', 'Tambah ke keranjang');
+    tambah.type = 'button';
+    if (!m.tersedia) {
+      tambah.disabled = true;
+      tambah.textContent = 'Sedang habis';
+    } else {
+      tambah.addEventListener('click', () => {
+        ubahJumlah(m.id, 1);
+        tambah.textContent = 'Ditambahkan';
+        setTimeout(() => { tambah.textContent = 'Tambah ke keranjang'; }, 1200);
+      });
+    }
+    aksi.appendChild(tambah);
+
+    kartu.append(gelas, isi, aksi);
+    return kartu;
+  }
+
+  /* Keranjang */
+  const keranjang = new Map();
+  const isiKeranjang = $('#isiKeranjang');
+  const totalBayar = $('#totalBayar');
+  const barTotal = $('#barTotal');
+  const teksTotal = $('#teksTotal');
+
+  function ubahJumlah(id, delta) {
+    const baru = (keranjang.get(id) ?? 0) + delta;
+    if (baru <= 0) keranjang.delete(id);
+    else keranjang.set(id, baru);
+    gambarKeranjang();
+  }
+
+  function totalKeranjang() {
+    let total = 0;
+    let jumlah = 0;
+    for (const [id, n] of keranjang) {
+      const m = semuaMenu.find((x) => x.id === id);
+      if (!m) continue;
+      total += m.harga * n;
+      jumlah += n;
+    }
+    return { total, jumlah };
+  }
+
+  function gambarKeranjang() {
+    const { total, jumlah } = totalKeranjang();
+    totalBayar.textContent = rupiah.format(total);
+    isiKeranjang.replaceChildren();
+
+    if (keranjang.size === 0) {
+      const kosong = el('p', null, 'Keranjang masih kosong. Tambahkan menu dari daftar di atas.');
+      kosong.style.color = 'var(--tinta-lembut)';
+      kosong.style.marginBottom = '1rem';
+      isiKeranjang.appendChild(kosong);
+      barTotal.hidden = true;
+      return;
+    }
+
+    barTotal.hidden = false;
+    teksTotal.textContent = `${jumlah} item, ${rupiah.format(total)}`;
+
+    for (const [id, n] of keranjang) {
+      const m = semuaMenu.find((x) => x.id === id);
+      if (!m) continue;
+      const baris = el('div', 'baris-item');
+      const nama = el('div', 'baris-item__nama');
+      nama.appendChild(document.createTextNode(m.nama));
+      nama.appendChild(el('span', null, `${n} x ${rupiah.format(m.harga)}`));
+      const kontrol = el('div', 'jumlah');
+      const kurang = el('button', null, '−');
+      kurang.type = 'button';
+      kurang.setAttribute('aria-label', `Kurangi ${m.nama}`);
+      kurang.addEventListener('click', () => ubahJumlah(id, -1));
+      const angka = el('output', null, String(n));
+      const lebih = el('button', null, '+');
+      lebih.type = 'button';
+      lebih.setAttribute('aria-label', `Tambah ${m.nama}`);
+      lebih.addEventListener('click', () => ubahJumlah(id, 1));
+      kontrol.append(kurang, angka, lebih);
+      baris.append(nama, kontrol);
+      isiKeranjang.appendChild(baris);
+    }
+  }
+
+  $('#kePesanan').addEventListener('click', () => {
+    $('#namaPemesan').focus();
+    $('#pesan').scrollIntoView({ behavior: kurangiGerak.matches ? 'auto' : 'smooth', block: 'start' });
+  });
+
+  /* Kirim pesanan */
+  const formPesanan = $('#formPesanan');
+  const galatPesanan = $('#galatPesanan');
+  const tombolKirim = $('#kirimPesanan');
+  const hasilPesanan = $('#hasilPesanan');
+
+  formPesanan.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    galatPesanan.hidden = true;
+    if (keranjang.size === 0) {
+      tampilGalat('Keranjang masih kosong. Tambahkan minimal satu menu.');
+      return;
+    }
+    const nama = $('#namaPemesan').value.trim();
+    if (nama.length < 2) {
+      tampilGalat('Nama pemesan minimal 2 karakter.');
+      $('#namaPemesan').focus();
+      return;
+    }
+    const items = [...keranjang].map(([menu_id, jumlah]) => ({ menu_id, jumlah }));
+    tombolKirim.disabled = true;
+    tombolKirim.textContent = 'Mengirim...';
+    try {
+      const res = await fetch('/api/pesanan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nama_pemesan: nama,
+          meja: $('#meja').value.trim(),
+          catatan: $('#catatan').value.trim(),
+          items
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.galat || 'Pesanan ditolak server.');
+      gambarHasil(data.pesanan, hasilPesanan);
+      keranjang.clear();
+      gambarKeranjang();
+      formPesanan.reset();
+    } catch (err) {
+      tampilGalat(err.message || 'Pesanan gagal dikirim. Coba lagi.');
+    } finally {
+      tombolKirim.disabled = false;
+      tombolKirim.textContent = 'Kirim pesanan';
+    }
+  });
+
+  function tampilGalat(pesan) {
+    galatPesanan.textContent = pesan;
+    galatPesanan.hidden = false;
+  }
+
+  function gambarHasil(p, wadah) {
+    wadah.replaceChildren();
+    const kode = el('div', 'kode-pesanan');
+    const kiri = el('span', null, p.kode);
+    kiri.title = 'Kode pesanan';
+    const salin = el('button', null, 'Salin');
+    salin.type = 'button';
+    salin.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(p.kode);
+        salin.textContent = 'Tersalin';
+      } catch {
+        salin.textContent = 'Gagal menyalin';
+      }
+      setTimeout(() => { salin.textContent = 'Salin'; }, 1500);
+    });
+    kode.append(kiri, salin);
+    wadah.appendChild(kode);
+
+    const info = el('p', null, `${p.nama_pemesan}${p.meja ? ', ' + p.meja : ''} · status: `);
+    info.style.marginTop = '.8rem';
+    info.appendChild(el('span', 'status-tag', p.status));
+    wadah.appendChild(info);
+
+    const rincian = el('div', 'rincian');
+    for (const it of p.items) {
+      const baris = el('div', 'baris-item');
+      const nama = el('div', 'baris-item__nama');
+      nama.appendChild(document.createTextNode(it.nama_menu));
+      nama.appendChild(el('span', null, `${it.jumlah} x ${rupiah.format(it.harga_satuan)}`));
+      baris.append(nama, el('div', null, rupiah.format(it.subtotal)));
+      rincian.appendChild(baris);
+    }
+    const total = el('p', 'total');
+    total.append(el('span', null, 'Total'), el('span', null, rupiah.format(p.total)));
+    rincian.appendChild(total);
+    wadah.appendChild(rincian);
+  }
+
+  /* Lacak pesanan */
+  const formLacak = $('#formLacak');
+  const hasilLacak = $('#hasilLacak');
+  formLacak.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const kode = $('#kode').value.trim().toUpperCase();
+    hasilLacak.hidden = false;
+    if (!kode) {
+      hasilLacak.replaceChildren(el('p', null, 'Masukkan kode pesanan dulu.'));
+      return;
+    }
+    hasilLacak.replaceChildren(el('p', null, 'Mencari pesanan...'));
+    try {
+      const res = await fetch('/api/pesanan/kode/' + encodeURIComponent(kode));
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 404) {
+        hasilLacak.replaceChildren(el('p', null, `Kode ${kode} tidak ditemukan. Periksa lagi huruf dan angkanya.`));
+        return;
+      }
+      if (!res.ok) throw new Error(data.galat || 'Permintaan gagal.');
+      gambarHasil(data.pesanan, hasilLacak);
+    } catch (err) {
+      hasilLacak.replaceChildren(el('p', null, 'Gagal menghubungi server. Coba beberapa saat lagi.'));
+    }
+  });
+
+  /* Sorot menu di navigasi berdasarkan posisi gulir */
+  const tautanNav = [...document.querySelectorAll('.nav a')];
+  const bagian = tautanNav.map((a) => document.querySelector(a.getAttribute('href')));
+  const pengamatBagian = new IntersectionObserver((entri) => {
+    for (const e of entri) {
+      if (!e.isIntersecting) continue;
+      tautanNav.forEach((a) => {
+        if (a.getAttribute('href') === '#' + e.target.id) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+    }
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  for (const b of bagian) if (b) pengamatBagian.observe(b);
+
+  gambarKeranjang();
+  muatMenu();
+})();
+</script>
+</body>
+</html>
