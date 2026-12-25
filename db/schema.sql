@@ -1,6 +1,7 @@
 PRAGMA foreign_keys = ON;
 
 -- komposisi disimpan sebagai JSON array, urut dari lapisan paling bawah
+-- stok 0 berarti habis; tersedia 0 berarti menu dinonaktifkan manual
 CREATE TABLE IF NOT EXISTS menu (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   nama       TEXT    NOT NULL,
@@ -11,6 +12,7 @@ CREATE TABLE IF NOT EXISTS menu (
   komposisi  TEXT    NOT NULL DEFAULT '[]',
   urutan     INTEGER NOT NULL DEFAULT 0,
   tersedia   INTEGER NOT NULL DEFAULT 1 CHECK (tersedia IN (0, 1)),
+  stok       INTEGER NOT NULL DEFAULT 0 CHECK (stok >= 0),
   dibuat_pada TEXT   NOT NULL DEFAULT (datetime('now'))
 );
 

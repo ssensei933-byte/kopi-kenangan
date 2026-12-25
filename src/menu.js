@@ -18,6 +18,7 @@ function bentukMenu(baris) {
     komposisi: parseKomposisi(baris.komposisi),
     urutan: baris.urutan,
     tersedia: baris.tersedia === 1,
+    stok: baris.stok,
   };
 }
 
@@ -41,12 +42,29 @@ export function daftarKategori(db) {
 }
 
 export function tambahMenu(db, data) {
-  const { nama, slug, deskripsi = '', harga, kategori = 'kopi', komposisi = [], urutan = 0, tersedia = true } = data;
+  const {
+    nama,
+    slug,
+    deskripsi = '',
+    harga,
+    kategori = 'kopi',
+    komposisi = [],
+    urutan = 0,
+    tersedia = true,
+    stok = 0,
+  } = data;
   const hasil = db
     .prepare(
-      `INSERT INTO menu (nama, slug, deskripsi, harga, kategori, komposisi, urutan, tersedia)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO menu (nama, slug, deskripsi, harga, kategori, komposisi, urutan, tersedia, stok)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(nama, slug, deskripsi, harga, kategori, JSON.stringify(komposisi), urutan, tersedia ? 1 : 0);
+    .run(nama, slug, deskripsi, harga, kategori, JSON.stringify(komposisi), urutan, tersedia ? 1 : 0, stok);
   return cariMenu(db, Number(hasil.lastInsertRowid));
+}
+
+export function ubahStok(db, id, nilai) {
+  const menu = cariMenu(db, id);
+  if (!menu) return null;
+  db.prepare('UPDATE menu SET stok = ? WHERE id = ?').run(nilai, id);
+  return cariMenu(db, id);
 }

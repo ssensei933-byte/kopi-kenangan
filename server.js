@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bukaDb } from './src/db.js';
-import { daftarMenu, daftarKategori, cariMenu, tambahMenu } from './src/menu.js';
+import { daftarMenu, daftarKategori, cariMenu, tambahMenu, ubahStok } from './src/menu.js';
 import {
   GalatPesanan,
   buatPesanan,
@@ -102,8 +102,15 @@ async function tanganiApi(req, res, url) {
     if (!Number.isInteger(Number(body.harga)) || Number(body.harga) < 0) {
       throw new GalatPesanan('Harga harus bilangan bulat tidak negatif.');
     }
+    if (body.stok !== undefined && (!Number.isInteger(Number(body.stok)) || Number(body.stok) < 0)) {
+      throw new GalatPesanan('Stok harus bilangan bulat tidak negatif.');
+    }
     try {
-      const menu = tambahMenu(db, { ...body, harga: Number(body.harga) });
+      const menu = tambahMenu(db, {
+        ...body,
+        harga: Number(body.harga),
+        stok: body.stok === undefined ? 0 : Number(body.stok),
+      });
       return kirimJson(res, 201, { menu });
     } catch (err) {
       if (String(err?.message ?? '').includes('UNIQUE')) {
@@ -118,6 +125,31 @@ async function tanganiApi(req, res, url) {
     const menu = cariMenu(db, Number(cocokMenu[1]));
     if (!menu) return kirimJson(res, 404, { galat: 'Menu tidak ditemukan.' });
     return kirimJson(res, 200, { menu });
+  }
+
+  // PATCH /api/menu/:id/stok  body: { "stok": 12 }  atau  { "tambah": -1 }
+  const cocokStok = pathname.match(/^\/api\/menu\/(\d+)\/stok$/);
+  if (cocokStok && metode === 'PATCH') {
+    const id = Number(cocokStok[1]);
+    const menu = cariMenu(db, id);
+    if (!menu) return kirimJson(res, 404, { galat: 'Menu tidak ditemukan.' });
+
+    const body = await bacaBody(req);
+    let baru;
+    if (body.stok !== undefined) {
+      baru = Number(body.stok);
+      if (!Number.isInteger(baru) || baru < 0) {
+        throw new GalatPesanan('Stok harus bilangan bulat 0 atau lebih.');
+      }
+    } else if (body.tambah !== undefined) {
+      const tambah = Number(body.tambah);
+      if (!Number.isInteger(tambah)) throw new GalatPesanan('tambah harus bilangan bulat.');
+      baru = menu.stok + tambah;
+      if (baru < 0) throw new GalatPesanan(`Stok tidak boleh minus, sisa sekarang ${menu.stok}.`, 409);
+    } else {
+      throw new GalatPesanan('Kirim {"stok": angka} untuk menetapkan, atau {"tambah": angka} untuk menambah.');
+    }
+    return kirimJson(res, 200, { menu: ubahStok(db, id, baru) });
   }
 
   if (pathname === '/api/kategori' && metode === 'GET') {

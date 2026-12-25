@@ -69,6 +69,15 @@ export function buatPesanan(db, data) {
       if (!menu.tersedia) {
         throw new GalatPesanan(`${menu.nama} sedang tidak tersedia.`, 409, { menu_id: menuId });
       }
+      if (menu.stok < jumlah) {
+        throw new GalatPesanan(
+          menu.stok === 0
+            ? `${menu.nama} sedang habis.`
+            : `Stok ${menu.nama} tinggal ${menu.stok}.`,
+          409,
+          { menu_id: menuId, stok: menu.stok }
+        );
+      }
       const subtotal = menu.harga * jumlah;
       total += subtotal;
       rincian.push({ menu_id: menu.id, nama_menu: menu.nama, harga_satuan: menu.harga, jumlah, subtotal });
@@ -86,8 +95,10 @@ export function buatPesanan(db, data) {
     const sisip = db.prepare(
       'INSERT INTO pesanan_item (pesanan_id, menu_id, nama_menu, harga_satuan, jumlah, subtotal) VALUES (?, ?, ?, ?, ?, ?)'
     );
+    const kurangi = db.prepare('UPDATE menu SET stok = stok - ? WHERE id = ?');
     for (const r of rincian) {
       sisip.run(pesananId, r.menu_id, r.nama_menu, r.harga_satuan, r.jumlah, r.subtotal);
+      kurangi.run(r.jumlah, r.menu_id);
     }
 
     return ambilPesanan(db, pesananId);
@@ -120,11 +131,30 @@ export function ubahStatusPesanan(db, id, status) {
   if (!STATUS_SAH.includes(status)) {
     throw new GalatPesanan(`Status harus salah satu dari: ${STATUS_SAH.join(', ')}.`);
   }
-  const hasil = db
-    .prepare("UPDATE pesanan SET status = ?, diubah_pada = datetime('now') WHERE id = ?")
-    .run(status, id);
-  if (hasil.changes === 0) throw new GalatPesanan('Pesanan tidak ditemukan.', 404);
-  return ambilPesanan(db, id);
+  const lama = db.prepare('SELECT status FROM pesanan WHERE id = ?').get(id);
+  if (!lama) throw new GalatPesanan('Pesanan tidak ditemukan.', 404);
+
+  return jalankanDalamTransaksi(db, () => {
+    db.prepare("UPDATE pesanan SET status = ?, diubah_pada = datetime('now') WHERE id = ?").run(status, id);
+
+    // stok dikembalikan hanya saat pesanan berpindah ke batal, dan dikurangi
+    // lagi kalau pesanan batal dibuka kembali, supaya stok tidak dihitung dua kali
+    if (status === 'batal' && lama.status !== 'batal') {
+      db.prepare(
+        `UPDATE menu SET stok = stok + (
+           SELECT COALESCE(SUM(jumlah), 0) FROM pesanan_item WHERE pesanan_id = ? AND menu_id = menu.id
+         ) WHERE id IN (SELECT menu_id FROM pesanan_item WHERE pesanan_id = ?)`
+      ).run(id, id);
+    } else if (lama.status === 'batal' && status !== 'batal') {
+      db.prepare(
+        `UPDATE menu SET stok = stok - (
+           SELECT COALESCE(SUM(jumlah), 0) FROM pesanan_item WHERE pesanan_id = ? AND menu_id = menu.id
+         ) WHERE id IN (SELECT menu_id FROM pesanan_item WHERE pesanan_id = ?)`
+      ).run(id, id);
+    }
+
+    return ambilPesanan(db, id);
+  });
 }
 
 export function ringkasanPesanan(db) {

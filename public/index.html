@@ -133,7 +133,8 @@
   .menu__desc { color: var(--tinta-lembut); font-size: .93rem; margin-top: .3rem; }
   .lapisan { margin-top: .6rem; font-size: .82rem; color: var(--tinta-lembut); }
   .lapisan b { color: var(--tinta); font-weight: 600; }
-  .menu__aksi { grid-column: 1 / -1; display: flex; gap: .5rem; align-items: center; }
+  .menu__aksi { grid-column: 1 / -1; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  .menu__stok { margin-left: auto; font-size: .85rem; color: var(--tinta-lembut); font-variant-numeric: tabular-nums; }
   .tombol {
     display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
     min-height: 44px; padding: 0 1.1rem; border-radius: 8px; cursor: pointer;
@@ -508,19 +509,25 @@
     }
 
     const aksi = el('div', 'menu__aksi');
+    const habis = !m.tersedia || m.stok <= 0;
     const tambah = el('button', 'tombol', 'Tambah ke keranjang');
     tambah.type = 'button';
-    if (!m.tersedia) {
+    if (habis) {
       tambah.disabled = true;
-      tambah.textContent = 'Sedang habis';
+      tambah.textContent = m.tersedia ? 'Stok habis' : 'Sedang habis';
     } else {
       tambah.addEventListener('click', () => {
-        ubahJumlah(m.id, 1);
+        if (!ubahJumlah(m.id, 1)) {
+          tambah.textContent = `Sisa ${m.stok}`;
+          setTimeout(() => { tambah.textContent = 'Tambah ke keranjang'; }, 1200);
+          return;
+        }
         tambah.textContent = 'Ditambahkan';
         setTimeout(() => { tambah.textContent = 'Tambah ke keranjang'; }, 1200);
       });
     }
-    aksi.appendChild(tambah);
+    const infoStok = el('span', 'menu__stok', habis ? (m.tersedia ? 'Sisa 0' : 'Dinonaktifkan') : `Sisa ${m.stok}`);
+    aksi.append(tambah, infoStok);
 
     kartu.append(gelas, isi, aksi);
     return kartu;
@@ -534,10 +541,13 @@
   const teksTotal = $('#teksTotal');
 
   function ubahJumlah(id, delta) {
+    const m = semuaMenu.find((x) => x.id === id);
     const baru = (keranjang.get(id) ?? 0) + delta;
+    if (baru > 0 && m && baru > m.stok) return false; // keranjang dibatasi sisa stok
     if (baru <= 0) keranjang.delete(id);
     else keranjang.set(id, baru);
     gambarKeranjang();
+    return true;
   }
 
   function totalKeranjang() {
@@ -586,6 +596,7 @@
       lebih.type = 'button';
       lebih.setAttribute('aria-label', `Tambah ${m.nama}`);
       lebih.addEventListener('click', () => ubahJumlah(id, 1));
+      if (n >= m.stok) lebih.disabled = true;
       kontrol.append(kurang, angka, lebih);
       baris.append(nama, kontrol);
       isiKeranjang.appendChild(baris);
@@ -636,6 +647,7 @@
       keranjang.clear();
       gambarKeranjang();
       formPesanan.reset();
+      muatMenu();
     } catch (err) {
       tampilGalat(err.message || 'Pesanan gagal dikirim. Coba lagi.');
     } finally {
